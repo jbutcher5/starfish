@@ -1,45 +1,32 @@
 module Main where
 
 import AST (line2ast, updateProgram)
-import Assembler (Asm, generateAsm, generateData, ir2asm)
-import Compile (IR, addBranchIds, ast2ir, replaceIdents)
-import Control.Monad.State (State, evalState)
-import Data.HashMap.Strict (empty)
-import qualified Data.HashMap.Strict as Map (empty)
+import Compile (IR, ast2ir)
 import Misc (Result (..))
 import Parse (Token (..), value, values)
 import System.Environment (getArgs)
 import System.IO
 import Text.Parsec (parse)
 
-execStaticAnalysis :: [(Int, Token)] -> Result ([String], [IR])
-execStaticAnalysis tokens = do
+generateIR :: [(Int, Token)] -> Result [IR]
+generateIR tokens = do
   ast <- mapM line2ast tokens
   ir <- concat <$> mapM ast2ir (updateProgram ast)
-  Success $ evalState (replaceIdents $ addBranchIds ir) (Map.empty, [], [])
-
-compile :: [(Int, Token)] -> Result String
-compile tokens = do
-  (stringBank, ir) <- execStaticAnalysis tokens
-  let asm = concatMap ir2asm ir :: [Asm]
-  Success $ generateAsm asm ++ "\n\n" ++ generateData stringBank
+  Success ir
 
 compileLines :: String -> String -> IO ()
 compileLines content output = do
   case parse values "" content of
     Left err -> print err
-    Right xs -> case compile xs of
-      Success program -> writeFile output program
+    Right xs -> case generateIR xs of
+      Success ir -> writeFile output $ foldr ((<>) . (\x -> show x <> "\n")) "" ir
       Error e -> putStrLn e
 
 main :: IO ()
 main = do
   args <- getArgs
   case args of
-    ["c", path, output] -> do
+    [path] -> do
       contents <- readFile path
-      compileLines contents output
-    ["c", path] -> do
-      contents <- readFile path
-      compileLines contents "out.asm"
+      compileLines contents "out.ir"
     _ -> putStr "Could not resolve query"

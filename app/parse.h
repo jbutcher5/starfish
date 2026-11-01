@@ -9,7 +9,7 @@ typedef struct {
     String ParserString;
     uint64_t ParserInt;
     List *ParserSExpr;
-  } data;
+  };
 } Cell;
 
 List parse(List *tokens);

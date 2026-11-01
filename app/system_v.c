@@ -147,24 +147,24 @@ void append_sysv(Environment *env, IR ir) {
   if (ir.tag == IRVar) {
     SysV var;
     var.tag = SysVVar;
-    var.data.SysVVar.identifier = ir.data.IRVar.identifier;
+    var.SysVVar.identifier = ir.IRVar.identifier;
 
-    Type *t = list_get(&ir_alloc.types, ir.data.IRVar.type);
-    IR *node = list_get(&ir_alloc.ir_nodes, ir.data.IRVar.node);
+    Type *t = list_get(&ir_alloc.types, ir.IRVar.type);
+    IR *node = list_get(&ir_alloc.ir_nodes, ir.IRVar.node);
 
     uint32_t size = type_size(*t);
     append_sysv(env, *node);
 
-    add_variable(env, ir.data.IRVar.identifier, size);
-    var.data.SysVVar.offset = env->current_offsets;
-    var.data.SysVVar.size = size;
+    add_variable(env, ir.IRVar.identifier, size);
+    var.SysVVar.offset = env->current_offsets;
+    var.SysVVar.size = size;
     
     list_push(&env->sysv_code, (void*)&var);
   }
 
   else if (ir.tag == IRCCall) {
-    uint32_t key = djb2_hash(ir.data.IRFunc.type.identifier);
-    HM_Add(&env->fn_signatures, key, &ir.data.IRCCall);
+    uint32_t key = djb2_hash(ir.IRFunc.type.identifier);
+    HM_Add(&env->fn_signatures, key, &ir.IRCCall);
   }
 
   else if (ir.tag == IRFunc) {
@@ -172,17 +172,17 @@ void append_sysv(Environment *env, IR ir) {
 
     // Does offsets need to be a hashmap of hashmaps? 
 
-    uint32_t key = djb2_hash(ir.data.IRFunc.type.identifier);
-    HM_Add(&env->fn_signatures, key, &ir.data.IRFunc.type);
+    uint32_t key = djb2_hash(ir.IRFunc.type.identifier);
+    HM_Add(&env->fn_signatures, key, &ir.IRFunc.type);
 
     SysV enter;
     enter.tag = SysVEnter;
-    enter.data.SysVEnter.label = ir.data.IRFunc.type.identifier;
+    enter.SysVEnter.label = ir.IRFunc.type.identifier;
 
     list_push(&env->sysv_code, (void *)&enter);
     void *enter_sysv = list_get(&env->sysv_code, env->sysv_code.size - 1);
 
-    List *body = list_get(&ir_alloc.lists, ir.data.IRFunc.body);
+    List *body = list_get(&ir_alloc.lists, ir.IRFunc.body);
 
     uint32_t scope_size = env->scope.size;
   
@@ -192,7 +192,7 @@ void append_sysv(Environment *env, IR ir) {
 
     uint32_t difference = env->scope.size - scope_size;
 
-    ((SysV*)enter_sysv)->data.SysVEnter.reserved_bytes = env->current_offsets;
+    ((SysV*)enter_sysv)->SysVEnter.reserved_bytes = env->current_offsets;
 
     // Cull the scope
 
@@ -211,15 +211,15 @@ void append_sysv(Environment *env, IR ir) {
     if2.tag = SysVIfBody2;
     if3.tag = SysVIfBody3;
 
-    if1.data.SysVIfBody1 = env->if_index;
-    if2.data.SysVIfBody2 = env->if_index;
-    if3.data.SysVIfBody3 = env->if_index;
+    if1.SysVIfBody1 = env->if_index;
+    if2.SysVIfBody2 = env->if_index;
+    if3.SysVIfBody3 = env->if_index;
 
     env->if_index += 2;
 
-    IR *condition = list_get(&ir_alloc.ir_nodes, ir.data.IRIf.condition);
-    IR *a = list_get(&ir_alloc.ir_nodes, ir.data.IRIf.a);
-    IR *b = list_get(&ir_alloc.ir_nodes, ir.data.IRIf.b);
+    IR *condition = list_get(&ir_alloc.ir_nodes, ir.IRIf.condition);
+    IR *a = list_get(&ir_alloc.ir_nodes, ir.IRIf.a);
+    IR *b = list_get(&ir_alloc.ir_nodes, ir.IRIf.b);
 
     append_sysv(env, *condition);
     list_push(&env->sysv_code, (void*)&if1);
@@ -230,7 +230,7 @@ void append_sysv(Environment *env, IR ir) {
   }
 
   else if (ir.tag == IRVarRef) {
-    uint32_t hash = djb2_hash(ir.data.IRVarRef);
+    uint32_t hash = djb2_hash(ir.IRVarRef);
 
     if (!HM_Contains(&env->offsets, hash)) {
       exit(3);
@@ -238,13 +238,13 @@ void append_sysv(Environment *env, IR ir) {
 
     SizedOffset *memory = HM_Get(&env->offsets, hash);
     
-    SysV varref = {.tag = SysVLoadVarRef, .data.SysVLoadVarRef = *memory};
+    SysV varref = {.tag = SysVLoadVarRef, .SysVLoadVarRef = *memory};
 
     list_push(&env->sysv_code, (void*)&varref);
   }
 
   else if (ir.tag == IRInt) {
-    SysV immediate = {.tag = SysVImmediate, .data.SysVImmediate = ir.data.IRInt};
+    SysV immediate = {.tag = SysVImmediate, .SysVImmediate = ir.IRInt};
     list_push(&env->sysv_code, (void *)&immediate);
   }
 }
@@ -277,8 +277,8 @@ void output_sysv(List sysv) {
     SysV *instruction = list_get(&sysv, i);
 
     if (instruction->tag == SysVVar) {
-      uint16_t offset = instruction->data.SysVVar.offset;
-      uint16_t size = instruction->data.SysVVar.size;
+      uint16_t offset = instruction->SysVVar.offset;
+      uint16_t size = instruction->SysVVar.size;
 
       Register to = (Register){.tag = BP, .offset = offset};
       Register from = (Register){.tag = AX, .size = size};
@@ -287,8 +287,8 @@ void output_sysv(List sysv) {
     }
 
     else if (instruction->tag == SysVLoadVarRef) {
-      uint16_t offset = instruction->data.SysVLoadVarRef.offset;
-      uint16_t size = instruction->data.SysVLoadVarRef.size;
+      uint16_t offset = instruction->SysVLoadVarRef.offset;
+      uint16_t size = instruction->SysVLoadVarRef.size;
 
       Register to = (Register){.tag = AX, .size = size};
       Register from = (Register){.tag = BP, .offset = offset};
@@ -297,14 +297,14 @@ void output_sysv(List sysv) {
     }
 
     else if (instruction->tag == SysVImmediate) {
-      printf("\n\tmov rax, %d", instruction->data.SysVImmediate);
+      printf("\n\tmov rax, %d", instruction->SysVImmediate);
     }
 
     else if (instruction->tag == SysVEnter) {
       char buffer[128];
-      to_str(instruction->data.SysVEnter.label, buffer, 128);
+      to_str(instruction->SysVEnter.label, buffer, 128);
       
-      printf("\n%s:\n\tpush rbp\n\tmov rbp, rsp\n\tsub rsp, %d", buffer, instruction->data.SysVEnter.reserved_bytes);
+      printf("\n%s:\n\tpush rbp\n\tmov rbp, rsp\n\tsub rsp, %d", buffer, instruction->SysVEnter.reserved_bytes);
     }
 
     else if (instruction->tag == SysVLeave) {
@@ -313,16 +313,16 @@ void output_sysv(List sysv) {
 
     else if (instruction->tag == SysVIfBody1) {
       printf("\n\tcmp rax, 0");
-      printf("\n\tje I%d", instruction->data.SysVIfBody1);
+      printf("\n\tje I%d", instruction->SysVIfBody1);
     }
 
     else if (instruction->tag == SysVIfBody2) {
-      printf("\n\tjmp I%d", instruction->data.SysVIfBody2 + 1);
-      printf("\nI%d:", instruction->data.SysVIfBody2);
+      printf("\n\tjmp I%d", instruction->SysVIfBody2 + 1);
+      printf("\nI%d:", instruction->SysVIfBody2);
     }
 
     else if (instruction->tag == SysVIfBody3) {
-      printf("\nI%d:", instruction->data.SysVIfBody3 + 1);
+      printf("\nI%d:", instruction->SysVIfBody3 + 1);
     }
   }
 }

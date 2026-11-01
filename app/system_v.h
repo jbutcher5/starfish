@@ -92,7 +92,7 @@ typedef struct {
     struct SysVAsmInline {
       char *as;
     } SysVAsmInline;
-  } data;
+  };
 } SysV;
 
 typedef struct {

@@ -27,7 +27,7 @@ List *get_insertion_list(List *ast, List *depth) {
       exit(1);
     }
       
-    insertion_list = sexpr->data.ParserSExpr;
+    insertion_list = sexpr->ParserSExpr;
   }
 
   return insertion_list;
@@ -97,7 +97,7 @@ void free_ast(List *ast) {
     Cell *c = list_get(ast, i);
 
     if (c->tag == ParserSExpr) {
-      free_ast(c->data.ParserSExpr);
+      free_ast(c->ParserSExpr);
     }
 
     c->tag = ParserVoid;
@@ -115,16 +115,16 @@ void print_ast(List *ast) {
   for (uint16_t i = 1; cell; i++) {
 
     if (cell->tag == ParserString || cell->tag == ParserSymbol) {
-      String string = cell->data.ParserString;
+      String string = cell->ParserString;
 
       printf("%.*s ", string.len, string.start);
     }
 
     if (cell->tag == ParserInt)
-      printf("%" PRIu64 " ", cell->data.ParserInt);
+      printf("%" PRIu64 " ", cell->ParserInt);
 
     if (cell->tag == ParserSExpr) {
-      print_ast(cell->data.ParserSExpr);
+      print_ast(cell->ParserSExpr);
     }
     
     cell = list_get(ast, i);

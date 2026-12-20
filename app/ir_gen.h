@@ -85,7 +85,7 @@ typedef struct IR {
     uint64_t IRInt;
     String IRString;
     
-  } data;
+  };
 } IR;
 
 IR* cell_to_ir(Cell *cell);

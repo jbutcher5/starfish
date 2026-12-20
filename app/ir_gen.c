@@ -72,15 +72,15 @@ IR ir_define(List *l) {
   IR node;
   node.tag = IRVar;
 
-  Type type = create_type(t_s->data.ParserString);
+  Type type = create_type(t_s->ParserString);
   uint32_t type_handle = list_push(&ir_alloc.types, (void*)&type);
   
   IR *rhs = cell_to_ir(ast_var);
   uint32_t rhs_handle = list_push(&ir_alloc.ir_nodes, (void*)rhs);
 
-  node.data.IRVar.identifier = ident_s->data.ParserString;
-  node.data.IRVar.type = type_handle;
-  node.data.IRVar.node = rhs_handle;
+  node.IRVar.identifier = ident_s->ParserString;
+  node.IRVar.type = type_handle;
+  node.IRVar.node = rhs_handle;
 
   return node;
 }
@@ -98,11 +98,11 @@ IR ir_fn(List *l) {
 
   // Construct Function Signature
 
-  signature.identifier = name->data.ParserString;
+  signature.identifier = name->ParserString;
 
   // Allocate Return Type
 
-  Type t = create_type(ret_type->data.ParserString);
+  Type t = create_type(ret_type->ParserString);
   uint32_t ret_handle = list_push(&ir_alloc.types, (void*)&t);
   signature.ret_type = ret_handle;
 
@@ -113,23 +113,23 @@ IR ir_fn(List *l) {
 
   List *param_types = list_get(&ir_alloc.lists, handle);
 
-  for (int i = 0; i < args->data.ParserSExpr->size; i++) {
-    Cell *type_pair = list_get(args->data.ParserSExpr, i);
+  for (int i = 0; i < args->ParserSExpr->size; i++) {
+    Cell *type_pair = list_get(args->ParserSExpr, i);
           
-    if (type_pair->tag != ParserSExpr || type_pair->data.ParserSExpr->size != 2)
+    if (type_pair->tag != ParserSExpr || type_pair->ParserSExpr->size != 2)
       exit(2);
 
-    Cell *ident = list_get(type_pair->data.ParserSExpr, 0);
-    Cell *type = list_get(type_pair->data.ParserSExpr, 1);
+    Cell *ident = list_get(type_pair->ParserSExpr, 0);
+    Cell *type = list_get(type_pair->ParserSExpr, 1);
 
     if (ident->tag != ParserSymbol || type->tag != ParserSymbol)
       exit(2);
 
-    Type t = create_type(type->data.ParserString);
+    Type t = create_type(type->ParserString);
     uint32_t t_handle = list_push(&ir_alloc.types, (void *)&t);
 
     TypedIdent param = {
-      .ident = ident->data.ParserString,
+      .ident = ident->ParserString,
       .type = t_handle
     };
         
@@ -141,7 +141,7 @@ IR ir_fn(List *l) {
   if (l->size >= 4) {
     node.tag = IRFunc;
 
-    node.data.IRFunc.type = signature;
+    node.IRFunc.type = signature;
 
     List *body_ast = list_slice(l, 4, l->size);
     List body_ir = ast_to_ir(body_ast);
@@ -153,13 +153,12 @@ IR ir_fn(List *l) {
 
     uint32_t body_handle = list_push(&ir_alloc.lists, (void*)&body_ir);
     
-    node.data.IRFunc.body = body_handle;
+    node.IRFunc.body = body_handle;
   }
 
   else if (l->size == 3) {
-   node.tag = IRFuncDef;
-   
-   node.data.IRFuncDef = signature;
+    node.tag = IRCCall;
+    node.IRCCall = signature;
   }
 
   return node;
@@ -178,15 +177,15 @@ IR ir_if(List *l) {
 
   ir = cell_to_ir(condition);
   handle = list_push(&ir_alloc.ir_nodes, (void*)ir);
-  node.data.IRIf.condition = handle;
+  node.IRIf.condition = handle;
 
   ir = cell_to_ir(a);
   handle = list_push(&ir_alloc.ir_nodes, (void*)ir);
-  node.data.IRIf.a = handle;
+  node.IRIf.a = handle;
 
   ir = cell_to_ir(b);
   handle = list_push(&ir_alloc.ir_nodes, (void*)ir);
-  node.data.IRIf.b = handle;
+  node.IRIf.b = handle;
 
   return node;
 }
@@ -196,6 +195,18 @@ const char *sexpr_kw[] = {"define", "fn", "if"};
 
 IR *get_match(String first_word, List *l) {
   static IR result;
+
+  if (!l->size) {
+    return 0;
+  }
+    
+  Cell *first_cell = list_get(l, 0);
+  
+  if (first_cell->tag != ParserSymbol) {
+    exit(2);
+  }
+  
+  String first_word = first_cell->ParserString;
 
   for (int i = 0; i < sizeof(sexpr_kw) / sizeof(char *); i++) {
     if (strcmp_n(first_word.start, sexpr_kw[i], first_word.len)) {
@@ -211,6 +222,7 @@ IR *cell_to_ir(Cell *cell) {
   static IR node;
   
   if (cell->tag == ParserSExpr) {
+    IR *s_expr_match = get_match(cell->ParserSExpr);
     List *l = cell->data.ParserSExpr;
 
     if (!l->size) {
@@ -251,17 +263,17 @@ IR *cell_to_ir(Cell *cell) {
 
   else if (cell->tag == ParserInt) {
     node.tag = IRInt;
-    node.data.IRInt = cell->data.ParserInt;
+    node.IRInt = cell->ParserInt;
   }
 
   else if (cell->tag == ParserString) {
     node.tag = IRString;
-    node.data.IRString = cell->data.ParserString;
+    node.IRString = cell->ParserString;
   }
 
   else if (cell->tag == ParserSymbol) {
     node.tag = IRVarRef;
-    node.data.IRVarRef = cell->data.ParserString;
+    node.IRVarRef = cell->ParserString;
   }
 
   else if (cell->tag == ParserVoid) {

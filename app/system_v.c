@@ -4,6 +4,8 @@
 #include <bits/types/cookie_io_functions_t.h>
 #include <stdint.h>
 
+const RegPrefix param_order[] = {DI, SI, DX, CX, R8, R9};
+
 extern IRAlloc ir_alloc;
 extern SysVAlloc sysv_alloc;
 
@@ -17,17 +19,24 @@ uint32_t djb2_hash(String str) {
 }
 
 void add_variable(Environment *env, String identifier, uint32_t size) {
+  // Update the environment's current offset by the variable size.
   env->current_offsets += size;
 
+  // Create a structure representing the variable's memory location.
   SizedOffset memory = {.offset = env->current_offsets, .size = size};
 
-  uint32_t handle = list_push(&sysv_alloc.offets, (void*)&memory);
-  SizedOffset *p = list_get(&sysv_alloc.offets, handle);
+  // Allocate the memory offset information in the system variable space.
+  uint32_t handle = list_push(&sysv_alloc.offets, &memory);
+  // Retrieve the newly added offset information pointer.
+  SizedOffset *var_offset = list_get(&sysv_alloc.offets, handle);
 
+  // Calculate the hash for the given identifier.
   uint32_t hash = djb2_hash(identifier);
 
-  HM_Add(&env->offsets,hash, (void*)p);
+  // Map the hash to the variable's memory offset in the environment's map.
+  HM_Add(&env->offsets, hash, (void*)var_offset);
 
+  // Push the calculated hash onto the environment's scope stack.
   list_push(&env->scope, (void*)&hash);
 }
 
@@ -131,16 +140,12 @@ void mov(Register to, Register from) {
       Register to64 = to;
       to64.size = 4;
       
-      printf("\n\txor ");
-      show_reg(to64);
-      printf(", ");
-      show_reg(to64);
+      printf("\n\txor "), show_reg(to64),
+      printf(", "), show_reg(to64);
     }
   
-    printf("\n\tmov ");
-    show_reg(to);
-    printf(", ");
-    show_reg(from);
+    printf("\n\tmov "), show_reg(to),
+    printf(", "), show_reg(from);
 }
 
 void append_sysv(Environment *env, IR ir) {
@@ -202,6 +207,24 @@ void append_sysv(Environment *env, IR ir) {
 
     SysV leave = {.tag = SysVLeave};
     list_push(&env->sysv_code, (void *)&leave);
+  }
+
+  else if (ir.tag == IRCall) {
+    List *parameters = list_get(&ir_alloc.lists, ir.data.IRCall.parameters);
+    
+    String identifier = ir.data.IRCall.identifier;
+    uint32_t hash = djb2_hash(identifier);
+
+    FuncSignature *signature = HM_Get(&env->fn_signatures, hash);
+    List *func_args = list_get(&ir_alloc.lists, signature->param_types);
+
+    if (func_args->size != parameters->size) {
+      puts("Function argument-parameter missmatch.");
+      exit(2);
+    }
+
+
+
   }
 
   else if (ir.tag == IRIf) {

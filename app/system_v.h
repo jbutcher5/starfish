@@ -21,6 +21,25 @@ typedef struct {
   uint16_t size;
 } SizedOffset;
 
+typedef enum {
+    AX,
+    BX,
+    CX,
+    DX,
+    DI,
+    SI,
+    R8,
+    R9,
+    BP
+} RegPrefix;
+
+typedef struct {
+  RegPrefix tag;
+
+  uint16_t size;
+  uint16_t offset;
+} Register;
+
 typedef struct {
   enum {
     SysVLoadMemory,
@@ -36,9 +55,8 @@ typedef struct {
     SysVIfBody1,
     SysVIfBody2,
     SysVIfBody3,
-    SysVMovReg,
-    SysVAsmCall,
-    SysVAsmInline
+    SysVAsmInline,
+    SysVMov
   } tag;
 
   union {
@@ -80,33 +98,16 @@ typedef struct {
     uint64_t SysVIfBody2;
     uint64_t SysVIfBody3;
 
-    struct SysVMovReg {
-      char *from;
-      char *to;
-    } SysVMovReg;
-
-    struct SysVAsmCall {
-      char *identifier;
-    } SysVAsmCall;
-
     struct SysVAsmInline {
       char *as;
     } SysVAsmInline;
-  };
+
+    struct SysVMov {
+      Register to;
+      Register from;
+    } SysVMov;
+  } data;
 } SysV;
-
-typedef struct {
-  enum {
-    AX,
-    BX,
-    CX,
-    DX,
-    BP
-  } tag;
-
-  uint16_t size;
-  uint16_t offset;
-} Register;
 
 void show_reg(Register reg);
 void append_sysv(Environment *env, IR ir);

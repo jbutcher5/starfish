@@ -193,7 +193,7 @@ IR ir_if(List *l) {
 IR (*sexpr_f[])(List *) = {ir_define, ir_fn, ir_if};
 const char *sexpr_kw[] = {"define", "fn", "if"};
 
-IR *get_match(List *l) {
+IR *get_match(String first_word, List *l) {
   static IR result;
 
   if (!l->size) {
@@ -223,14 +223,42 @@ IR *cell_to_ir(Cell *cell) {
   
   if (cell->tag == ParserSExpr) {
     IR *s_expr_match = get_match(cell->ParserSExpr);
+    List *l = cell->data.ParserSExpr;
 
-    //if (!s_expr_match) {
-      // TODO: Instead verify that function actually exists but instead just call it
+    if (!l->size) {
+      return 0;
+    }
+    
+    Cell *first_cell = list_get(l, 0);
+  
+    if (first_cell->tag != ParserSymbol) {
+      exit(2);
+    }
+  
+    String first_word = first_cell->data.ParserString;
 
+    IR *s_expr_match = get_match(first_word, l);
+
+    if (s_expr_match) {
+      node = *s_expr_match;
+    }
+
+    else {
+      node.tag = IRCall;
       
-    //}
+      List *param_ast = list_slice(l, 1, l->size);
+      List param_ir = ast_to_ir(param_ast);
 
-    node = *s_expr_match;
+      if (param_ast) {
+        list_free(param_ast);
+        free(param_ast);
+      }
+
+      uint32_t param_handle = list_push(&ir_alloc.lists, (void*)&param_ir);
+      
+      node.data.IRCall.identifier = first_word;
+      node.data.IRCall.parameters = param_handle;
+    }
   }
 
   else if (cell->tag == ParserInt) {

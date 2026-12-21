@@ -205,8 +205,6 @@ IR *get_match(String first_word, List *l) {
   if (first_cell->tag != ParserSymbol) {
     exit(2);
   }
-  
-  String first_word = first_cell->ParserString;
 
   for (int i = 0; i < sizeof(sexpr_kw) / sizeof(char *); i++) {
     if (strcmp_n(first_word.start, sexpr_kw[i], first_word.len)) {
@@ -222,8 +220,8 @@ IR *cell_to_ir(Cell *cell) {
   static IR node;
   
   if (cell->tag == ParserSExpr) {
-    IR *s_expr_match = get_match(cell->ParserSExpr);
-    List *l = cell->data.ParserSExpr;
+    
+    List *l = cell->ParserSExpr;
 
     if (!l->size) {
       return 0;
@@ -235,7 +233,7 @@ IR *cell_to_ir(Cell *cell) {
       exit(2);
     }
   
-    String first_word = first_cell->data.ParserString;
+    String first_word = first_cell->ParserString;
 
     IR *s_expr_match = get_match(first_word, l);
 
@@ -256,8 +254,8 @@ IR *cell_to_ir(Cell *cell) {
 
       uint32_t param_handle = list_push(&ir_alloc.lists, (void*)&param_ir);
       
-      node.data.IRCall.identifier = first_word;
-      node.data.IRCall.parameters = param_handle;
+      node.IRCall.identifier = first_word;
+      node.IRCall.parameters = param_handle;
     }
   }
 

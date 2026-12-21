@@ -106,7 +106,7 @@ typedef struct {
       Register to;
       Register from;
     } SysVMov;
-  } data;
+  };
 } SysV;
 
 void show_reg(Register reg);

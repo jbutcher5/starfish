@@ -210,9 +210,9 @@ void append_sysv(Environment *env, IR ir) {
   }
 
   else if (ir.tag == IRCall) {
-    List *parameters = list_get(&ir_alloc.lists, ir.data.IRCall.parameters);
+    List *parameters = list_get(&ir_alloc.lists, ir.IRCall.parameters);
     
-    String identifier = ir.data.IRCall.identifier;
+    String identifier = ir.IRCall.identifier;
     uint32_t hash = djb2_hash(identifier);
 
     FuncSignature *signature = HM_Get(&env->fn_signatures, hash);

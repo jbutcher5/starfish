@@ -43,7 +43,7 @@ typedef struct IR {
   enum {
     IRExtern,
     IRFunc,
-    IRFuncDef,
+    IRCCall,
     IRVar,
     IRCall,
     IRVarRef,
@@ -61,7 +61,7 @@ typedef struct IR {
       uint32_t body; // List of IR
     } IRFunc;
 
-    FuncSignature IRFuncDef; 
+    FuncSignature IRCCall; 
 
     struct IRCall {
       String identifier;

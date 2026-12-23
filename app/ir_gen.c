@@ -3,6 +3,7 @@
 #include "util.h"
 #include <asm-generic/errno.h>
 #include <stdlib.h>
+#include <string.h>
 
 extern IRAlloc ir_alloc;
 
@@ -207,7 +208,7 @@ IR *get_match(String first_word, List *l) {
   }
 
   for (int i = 0; i < sizeof(sexpr_kw) / sizeof(char *); i++) {
-    if (strcmp_n(first_word.start, sexpr_kw[i], first_word.len)) {
+    if (strcmp_n(first_word.start, sexpr_kw[i], strlen(sexpr_kw[i]))) {
       result = sexpr_f[i](l);
       return &result;
     }

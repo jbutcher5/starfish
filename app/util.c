@@ -166,7 +166,7 @@ uint8_t HM_Contains(HashMap *map, uint32_t key)
 void *HM_Get(HashMap *map, uint32_t key)
 {
     // If a HM_Contains has just been ran before return pointer result
-    if (map->__pred->key == key) return map->__pred->data;
+    if (map->__pred && map->__pred->key == key) return map->__pred->data;
 
     // Calculate hash using remainder
     uint8_t hash = key % map->length;

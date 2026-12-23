@@ -51,6 +51,7 @@ typedef struct {
     SysVLoadVar,
     SysVVar,
     SysVEnter,
+    SysVCall,
     SysVLeave,
     SysVIfBody1,
     SysVIfBody2,
@@ -106,6 +107,8 @@ typedef struct {
       Register to;
       Register from;
     } SysVMov;
+
+    String SysVCall;
   };
 } SysV;
 

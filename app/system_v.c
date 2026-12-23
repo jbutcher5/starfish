@@ -223,8 +223,40 @@ void append_sysv(Environment *env, IR ir) {
       exit(2);
     }
 
+    List *parameter_sizes = list_get(&ir_alloc.lists, signature->param_types);
+    
+    // Register allocation for arguments based on System V ABI
+    // System V ABI convention for arguments:
+    // RDI, RSI, RDX, RCX, R8, R9 for the first 6 integer/pointer arguments.
+    Register sysv_arg_registers[] = {
+        {.tag = DI}, {.size = 8},
+        {.tag = SI}, {.size = 8},
+        {.tag = DX}, {.size = 8},
+        {.tag = CX}, {.size = 8},
+        {.tag = R8}, {.size = 8},
+        {.tag = R9}, {.size = 8}
+    };
 
+    // Iterate over parameters and load them into argument registers based on size.
+    for (uint32_t i = 0; i < parameters->size; i++) {
+        IR *param_ir = list_get(parameters, i);
 
+        Type *arg_type = list_get(parameter_sizes, i);
+
+        uint8_t size = type_size(*arg_type);
+
+        Register register_target = sysv_arg_registers[i];
+
+        Register accumulator = {.tag = AX};
+
+        SysV mov = {.tag = SysVMov, .SysVMov = {.to = register_target, .from = accumulator}};
+
+        list_push(&env->sysv_code, &mov);
+    }
+
+    SysV call = {.tag = SysVCall};
+    call.SysVCall = identifier;
+    list_push(&env->sysv_code, (void *)&call);
   }
 
   else if (ir.tag == IRIf) {
@@ -332,6 +364,12 @@ void output_sysv(List sysv) {
 
     else if (instruction->tag == SysVLeave) {
       printf("\n\tmov rsp, rbp\n\tpop rbp\n\tret");
+    }
+
+    else if (instruction->tag == SysVCall) {
+      char buffer[128];
+      to_str(instruction->SysVCall, buffer, 128);
+      printf("\n\tcall %s", buffer);
     }
 
     else if (instruction->tag == SysVIfBody1) {
